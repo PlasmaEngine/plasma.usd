@@ -260,7 +260,8 @@ void plUsdLiveTextures::Update()
     pEntry->m_bFinalExists = false;
     pEntry->m_bSoftAlpha = false;
 
-    plSharedPtr<plDelegateTask<void>> pTask = PL_DEFAULT_NEW(plDelegateTask<void>, "USD Live texture", plTaskNesting::Never, [pEntry]()
+    // A long file conversion, not short leaf work: image conversions that compress run ParallelFor and wait for it.
+    plSharedPtr<plDelegateTask<void>> pTask = PL_DEFAULT_NEW(plDelegateTask<void>, "USD Live texture", plTaskNesting::Maybe, [pEntry]()
       {
         pEntry->m_Result = plStatus(PL_SUCCESS);
 

@@ -202,8 +202,9 @@ void plUsdBackgroundBaker::StartJob(const Link& link)
   m_sStatus = plStringBuilder("Baking '", link.m_sDocument.GetFileNameAndExtension(), "' in the background");
   plLog::Info("USD Live: {} ('{}' is closed and its stage changed)", m_sStatus, link.m_sStageFile);
 
+  // Baking builds meshlet LODs, which run ParallelFor and wait for it, so the task is allowed to wait.
   Job* pJob = m_pJob.Borrow();
-  plSharedPtr<plDelegateTask<void>> pTask = PL_DEFAULT_NEW(plDelegateTask<void>, "USD background bake", plTaskNesting::Never, [pJob]()
+  plSharedPtr<plDelegateTask<void>> pTask = PL_DEFAULT_NEW(plDelegateTask<void>, "USD background bake", plTaskNesting::Maybe, [pJob]()
     { RunWorker(*pJob); });
 
   m_pJob->m_Task = plTaskSystem::StartSingleTask(pTask, plTaskPriority::LongRunning);

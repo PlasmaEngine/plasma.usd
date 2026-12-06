@@ -1218,9 +1218,10 @@ void plUsdLiveLink::LaunchMeshJobs()
     pJob->m_pSource = std::move(source);
     pMesh->m_bQueued = false;
 
-    // The files are written by the task too, so the main thread never waits for a large write.
+    // The files are written by the task too, so the main thread never waits for a large write. The meshlet LODs and
+    // occluder hulls run ParallelFor and wait for it, so the task is allowed to wait (plTaskNesting::Maybe).
     MeshJob* pRaw = pJob.Borrow();
-    plSharedPtr<plDelegateTask<void>> pTask = PL_DEFAULT_NEW(plDelegateTask<void>, previewQueue ? "USD preview" : "USD refinement", plTaskNesting::Never, [pRaw]()
+    plSharedPtr<plDelegateTask<void>> pTask = PL_DEFAULT_NEW(plDelegateTask<void>, previewQueue ? "USD preview" : "USD refinement", plTaskNesting::Maybe, [pRaw]()
       {
         MeshJob& job = *pRaw;
         if (job.m_Cancelled)
