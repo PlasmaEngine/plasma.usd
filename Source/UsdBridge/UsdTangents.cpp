@@ -1,12 +1,10 @@
 #include <UsdBridge/UsdBridgePCH.h>
 
 #include <Core/Graphics/Geometry.h>
+#include <Foundation/Algorithm/HashingUtils.h>
 #include <Foundation/Containers/HashTable.h>
 #include <UsdBridge/UsdTangents.h>
 #include <mikktspace/mikktspace.h>
-
-#define XXH_INLINE_ALL
-#include <Foundation/ThirdParty/xxHash/xxhash.h>
 
 namespace
 {
@@ -26,7 +24,7 @@ namespace
   {
     static plUInt32 Hash(const VertexKey& key)
     {
-      return XXH32(key.m_Words, sizeof(key.m_Words), 0);
+      return plHashingUtils::FastHash32(key.m_Words, sizeof(key.m_Words));
     }
 
     static bool Equal(const VertexKey& a, const VertexKey& b)

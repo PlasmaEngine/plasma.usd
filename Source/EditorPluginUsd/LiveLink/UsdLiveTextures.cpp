@@ -6,7 +6,6 @@
 #include <Foundation/Algorithm/HashingUtils.h>
 #include <Foundation/IO/OSFile.h>
 #include <Foundation/System/SystemInformation.h>
-#include <Foundation/Threading/DelegateTask.h>
 #include <ToolsFoundation/Project/ToolsProject.h>
 #include <UsdBridge/UsdStage.h>
 #include <UsdBridge/UsdTexture.h>
@@ -84,7 +83,7 @@ plUsdLiveTextures::~plUsdLiveTextures()
 {
   for (Entry* pEntry : m_Running)
   {
-    plTaskSystem::WaitForGroup(pEntry->m_Task);
+    pEntry->m_Job.Wait();
   }
 
   // Destroying a plProcess terminates it. A conversion cut short leaves only its temporary file.
@@ -197,7 +196,7 @@ void plUsdLiveTextures::Update()
   for (plUInt32 i = 0; i < m_Running.GetCount();)
   {
     Entry* pEntry = m_Running[i];
-    if (!plTaskSystem::IsTaskGroupFinished(pEntry->m_Task))
+    if (!pEntry->m_Job.IsFinished())
     {
       ++i;
       continue;
@@ -261,7 +260,8 @@ void plUsdLiveTextures::Update()
     pEntry->m_bSoftAlpha = false;
 
     // A long file conversion, not short leaf work: image conversions that compress run ParallelFor and wait for it.
-    plSharedPtr<plDelegateTask<void>> pTask = PL_DEFAULT_NEW(plDelegateTask<void>, "USD Live texture", plTaskNesting::Maybe, [pEntry]()
+    pEntry->m_Job = Plasma::JobSystem::DispatchTracked(
+      [pEntry]()
       {
         pEntry->m_Result = plStatus(PL_SUCCESS);
 
@@ -280,9 +280,8 @@ void plUsdLiveTextures::Update()
 
         pEntry->m_Result = plUsdTexture::PrepareForPreview(pEntry->m_sColorFile, pEntry->m_sOpacityFile, pEntry->m_Usage == plUsdTexture::Usage::Color,
           MaxSize, pEntry->m_sPreviewFile, &pEntry->m_bSoftAlpha);
-      });
-
-    pEntry->m_Task = plTaskSystem::StartSingleTask(pTask, plTaskPriority::LongRunning);
+      },
+      Plasma::JobLane::Background, Plasma::JobFlags::None, "USD Live texture");
     m_Running.PushBack(pEntry);
   }
 

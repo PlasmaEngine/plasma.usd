@@ -6,7 +6,7 @@
 #include <Foundation/Containers/HashTable.h>
 #include <Foundation/Containers/Set.h>
 #include <Foundation/Threading/AtomicInteger.h>
-#include <Foundation/Threading/TaskSystem.h>
+#include <Foundation/Threading/JobSystem.h>
 #include <Foundation/Time/Time.h>
 #include <Foundation/Types/Uuid.h>
 #include <UsdBridge/UsdStage.h>
@@ -257,7 +257,7 @@ private:
     plDynamicArray<plDynamicArray<plUInt8>> m_Parts; ///< Freed once the task wrote them.
     plUInt32 m_uiPartCount = 0;
     plStatus m_Result;
-    plTaskGroupID m_TaskGroup;
+    Plasma::JobHandle m_JobHandle;
   };
 
   void Sync();

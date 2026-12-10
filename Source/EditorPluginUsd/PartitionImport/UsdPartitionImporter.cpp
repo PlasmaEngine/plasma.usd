@@ -17,7 +17,6 @@
 #include <Foundation/Algorithm/HashingUtils.h>
 #include <Foundation/IO/OSFile.h>
 #include <Foundation/Serialization/AbstractObjectGraph.h>
-#include <Foundation/Threading/DelegateTask.h>
 #include <ToolsFoundation/CommandHistory/CommandHistory.h>
 #include <ToolsFoundation/Object/DocumentObjectManager.h>
 #include <ToolsFoundation/Object/ObjectDirectAccessor.h>
@@ -106,10 +105,10 @@ void plUsdPartitionImporter::Abandon()
     return;
 
   m_pJob->Cancel();
-  if (!plTaskSystem::IsTaskGroupFinished(m_Task))
+  if (!m_Task.IsFinished())
   {
     plLog::Info("USD Import: waiting for the import to stop");
-    plTaskSystem::WaitForGroup(m_Task);
+    m_Task.Wait();
   }
 
   // What was written stays; the manifest knows it, so the import resumes.
@@ -259,10 +258,11 @@ plStatus plUsdPartitionImporter::StartJob(plScene2Document* pScene, const plUuid
   m_pJob = PL_DEFAULT_NEW(plUsdPartitionImportJob, std::move(input));
 
   plUsdPartitionImportJob* pJob = m_pJob.Borrow();
-  // Maybe: the job waits for its mesh builds.
-  plSharedPtr<plDelegateTask<void>> pTask = PL_DEFAULT_NEW(plDelegateTask<void>, "USD partition import", plTaskNesting::Maybe, [pJob]()
-    { pJob->Run(); });
-  m_Task = plTaskSystem::StartSingleTask(pTask, plTaskPriority::LongRunning);
+  // Not Leaf: the job waits for its mesh builds.
+  m_Task = Plasma::JobSystem::DispatchTracked(
+    [pJob]()
+    { pJob->Run(); },
+    Plasma::JobLane::Background, Plasma::JobFlags::None, "USD partition import");
 
   plLog::Info("USD Import: importing '{}' into the world partition '{}'", sStage, pPartition->m_sName);
 
@@ -350,7 +350,7 @@ void plUsdPartitionImporter::Tick()
   // The scene closed: wait for the worker to stop, then keep what it did for the next start.
   if (m_bDetached)
   {
-    if (!plTaskSystem::IsTaskGroupFinished(m_Task))
+    if (!m_Task.IsFinished())
       return;
 
     PassWrittenFiles();
@@ -373,7 +373,7 @@ void plUsdPartitionImporter::Tick()
 
   if (!m_bWorkerDone)
   {
-    if (!plTaskSystem::IsTaskGroupFinished(m_Task))
+    if (!m_Task.IsFinished())
       return;
 
     m_bWorkerDone = true;

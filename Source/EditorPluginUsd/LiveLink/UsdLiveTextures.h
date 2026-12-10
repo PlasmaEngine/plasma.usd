@@ -5,7 +5,7 @@
 #include <Foundation/Containers/HashTable.h>
 #include <Foundation/Strings/String.h>
 #include <Foundation/System/Process.h>
-#include <Foundation/Threading/TaskSystem.h>
+#include <Foundation/Threading/JobSystem.h>
 #include <Foundation/Types/Status.h>
 #include <Foundation/Types/UniquePtr.h>
 #include <UsdBridge/UsdTexture.h>
@@ -91,7 +91,7 @@ private:
     plString m_sPreviewFile;
     plStatus m_Result;
     bool m_bFinalExists = false;
-    plTaskGroupID m_Task;
+    Plasma::JobHandle m_Job;
 
     // The final version, made by TexConv. Holds the preview's copy once the conversion has failed.
     plString m_sFinalFile;

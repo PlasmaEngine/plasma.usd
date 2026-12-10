@@ -9,7 +9,7 @@
 #include <Foundation/Containers/HashSet.h>
 #include <Foundation/Containers/Map.h>
 #include <Foundation/IO/OSFile.h>
-#include <Foundation/Threading/TaskSystem.h>
+#include <Foundation/Threading/JobSystem.h>
 #include <Foundation/Time/Timestamp.h>
 #include <GameEngine/WorldStreaming/WorldPartitionGrid.h>
 
@@ -501,13 +501,8 @@ void plUsdPartitionImportJob::BuildTasks(plDynamicArray<MeshTask>& ref_tasks)
     return plStatus(PL_SUCCESS);
   };
 
-  plParallelForParams params;
-  params.m_uiBinSize = 1;
-  params.m_uiMaxTasksPerThread = 2;
-  params.m_NestingMode = plTaskNesting::Maybe;
-
-  plTaskSystem::ParallelForSingle(
-    ref_tasks.GetArrayPtr(),
+  Plasma::ParallelForEach(
+    ref_tasks.GetArrayPtr(), 1u,
     [&](MeshTask& task)
     {
       if (m_bCancel)
@@ -580,7 +575,7 @@ void plUsdPartitionImportJob::BuildTasks(plDynamicArray<MeshTask>& ref_tasks)
         piece.m_Geometry.Clear();
       }
     },
-    "USD Import Meshes", params);
+    Plasma::JobLane::Background, "USD Import Meshes", /*bAllowNestedWait=*/true);
 
   RootState& st = *m_pState;
   for (MeshTask& task : ref_tasks)

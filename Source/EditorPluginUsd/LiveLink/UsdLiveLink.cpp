@@ -20,7 +20,6 @@
 #include <Foundation/IO/OSFile.h>
 #include <Foundation/Profiling/Profiling.h>
 #include <Foundation/System/SystemInformation.h>
-#include <Foundation/Threading/DelegateTask.h>
 #include <RendererCore/Meshes/InstancedMeshComponent.h>
 #include <RendererCore/Meshes/MeshComponent.h>
 #include <ToolsFoundation/CommandHistory/CommandHistory.h>
@@ -1218,10 +1217,11 @@ void plUsdLiveLink::LaunchMeshJobs()
     pJob->m_pSource = std::move(source);
     pMesh->m_bQueued = false;
 
-    // The files are written by the task too, so the main thread never waits for a large write. The meshlet LODs and
-    // occluder hulls run ParallelFor and wait for it, so the task is allowed to wait (plTaskNesting::Maybe).
+    // The files are written by the job too, so the main thread never waits for a large write. The meshlet LODs and
+    // occluder hulls run ParallelFor and wait for it, so the job is allowed to wait (not JobFlags::Leaf).
     MeshJob* pRaw = pJob.Borrow();
-    plSharedPtr<plDelegateTask<void>> pTask = PL_DEFAULT_NEW(plDelegateTask<void>, previewQueue ? "USD preview" : "USD refinement", plTaskNesting::Maybe, [pRaw]()
+    pJob->m_JobHandle = Plasma::JobSystem::DispatchTracked(
+      [pRaw]()
       {
         MeshJob& job = *pRaw;
         if (job.m_Cancelled)
@@ -1292,9 +1292,9 @@ void plUsdLiveLink::LaunchMeshJobs()
         {
           job.m_Result = plStatus(plUsdMeshCache::Publish(job.m_sMesh, job.m_uiPartCount, true));
         }
-      });
+      },
+      Plasma::JobLane::Background, Plasma::JobFlags::None, previewQueue ? "USD preview" : "USD refinement");
 
-    pJob->m_TaskGroup = plTaskSystem::StartSingleTask(pTask, plTaskPriority::LongRunning);
     m_Jobs.PushBack(std::move(pJob));
     uiPointsInFlight += uiPoints;
   }
@@ -1388,10 +1388,10 @@ void plUsdLiveLink::FinishMeshJobs(bool bWait)
     if (bWait)
     {
       // Closing: the objects go, but the files are written and current.
-      plTaskSystem::WaitForGroup(job.m_TaskGroup);
+      job.m_JobHandle.Wait();
       RecordMeshJob(job);
     }
-    else if (!plTaskSystem::IsTaskGroupFinished(job.m_TaskGroup))
+    else if (!job.m_JobHandle.IsFinished())
     {
       ++i;
       continue;

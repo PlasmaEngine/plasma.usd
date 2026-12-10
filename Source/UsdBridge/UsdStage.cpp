@@ -13,11 +13,6 @@
 #include <UsdBridge/UsdStage.h>
 #include <UsdBridge/UsdStageAccess.h>
 
-// Keep bulk geometry hashing optimized even when the host engine's Foundation DLL is a debug-friendly build.
-// The inline implementation produces the same xxHash64 values as plHashingUtils.
-#define XXH_INLINE_ALL
-#include <Foundation/ThirdParty/xxHash/xxhash.h>
-
 #pragma warning(push, 0)
 #include <pxr/base/gf/quatf.h>
 #include <pxr/base/tf/stringUtils.h>
@@ -1538,7 +1533,7 @@ namespace
   template <typename T>
   plUInt64 HashArray(const pxr::VtArray<T>& values, plUInt64 uiSeed)
   {
-    return XXH64(values.cdata(), values.size() * sizeof(T), uiSeed);
+    return plHashingUtils::xxHash64(values.cdata(), values.size() * sizeof(T), uiSeed);
   }
 
   /// The arrays are VtArrays: copying one only takes a reference, and a later edit or reload of the layer creates new
