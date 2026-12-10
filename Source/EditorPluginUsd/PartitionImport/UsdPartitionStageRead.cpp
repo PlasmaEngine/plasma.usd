@@ -2,24 +2,24 @@
 
 #include <EditorPluginUsd/PartitionImport/UsdPartitionStageRead.h>
 #include <Foundation/IO/OSFile.h>
-#include <Foundation/Threading/DelegateTask.h>
-#include <Foundation/Threading/TaskSystem.h>
+#include <Foundation/Threading/JobSystem.h>
 #include <UsdBridge/UsdPartitionScan.h>
 
 namespace
 {
   /// Background reads, so the plugin can wait for them before it unloads.
-  plDynamicArray<plTaskGroupID, plStaticsAllocatorWrapper>& GetRunningTasks()
+  plDynamicArray<Plasma::JobHandle, plStaticsAllocatorWrapper>& GetRunningTasks()
   {
-    static plDynamicArray<plTaskGroupID, plStaticsAllocatorWrapper> s_Tasks;
+    static plDynamicArray<Plasma::JobHandle, plStaticsAllocatorWrapper> s_Tasks;
     return s_Tasks;
   }
 
   void StartTask(const plSharedPtr<plUsdPartitionStageRead>& pRead, const char* szName)
   {
-    plSharedPtr<plDelegateTask<void>> pTask = PL_DEFAULT_NEW(plDelegateTask<void>, szName, plTaskNesting::Never, [pRead]()
-      { pRead->Run(); });
-    GetRunningTasks().PushBack(plTaskSystem::StartSingleTask(pTask, plTaskPriority::LongRunning));
+    GetRunningTasks().PushBack(Plasma::JobSystem::DispatchTracked(
+      [pRead]()
+      { pRead->Run(); },
+      Plasma::JobLane::Background, Plasma::JobFlags::Leaf, szName));
   }
 } // namespace
 
@@ -644,15 +644,15 @@ void plUsdPartitionImportUi::ForgetFinishedTasks()
 {
   for (plUInt32 i = GetRunningTasks().GetCount(); i-- > 0;)
   {
-    if (plTaskSystem::IsTaskGroupFinished(GetRunningTasks()[i]))
+    if (GetRunningTasks()[i].IsFinished())
       GetRunningTasks().RemoveAtAndSwap(i);
   }
 }
 
 void plUsdPartitionImportUi::WaitForTasks()
 {
-  for (const plTaskGroupID& task : GetRunningTasks())
-    plTaskSystem::WaitForGroup(task);
+  for (const Plasma::JobHandle& task : GetRunningTasks())
+    task.Wait();
   GetRunningTasks().Clear();
   GetRunningTasks().Compact();
 }

@@ -4,7 +4,7 @@
 #include <EditorUi/Runtime.h>
 #include <Foundation/Communication/Event.h>
 #include <Foundation/Configuration/Singleton.h>
-#include <Foundation/Threading/TaskSystem.h>
+#include <Foundation/Threading/JobSystem.h>
 #include <ToolsFoundation/Document/DocumentManager.h>
 
 class plScene2Document;
@@ -98,7 +98,7 @@ private:
   plDynamicArray<plString> m_PendingReloads; ///< Mesh resources the engine reloads, a few per tick, from m_uiNextReload on.
   plUInt32 m_uiNextReload = 0;
   plUniquePtr<plUsdPartitionImportJob> m_pJob;
-  plTaskGroupID m_Task;
+  Plasma::JobHandle m_Task;
   plEditorUiTimerGroup m_Timers; ///< drives Tick every 50 ms
   plEventSubscriptionID m_DocumentSubscription = 0;
   plTime m_LastProgressEvent;

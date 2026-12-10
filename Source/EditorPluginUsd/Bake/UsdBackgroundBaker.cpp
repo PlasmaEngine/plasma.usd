@@ -12,8 +12,8 @@
 #include <EditorPluginUsd/LiveLink/UsdLiveTextures.h>
 #include <Foundation/Algorithm/HashingUtils.h>
 #include <Foundation/IO/OSFile.h>
-#include <Foundation/Threading/DelegateTask.h>
 #include <Foundation/Threading/AtomicInteger.h>
+#include <Foundation/Threading/JobSystem.h>
 #include <ToolsFoundation/Document/DocumentManager.h>
 #include <ToolsFoundation/Project/ToolsProject.h>
 #include <UsdBridge/UsdStage.h>
@@ -37,7 +37,7 @@ struct plUsdBackgroundBaker::Job
   plHashTable<plString, plUsdSurface> m_Materials; ///< Material resource -> surface, with the source texture files.
   plHashTable<plString, plUInt64> m_MaterialHashes;
   plStatus m_Result;
-  plTaskGroupID m_Task;
+  Plasma::JobHandle m_Task;
   plAtomicBool m_Cancelled = false;
   bool m_bWorkerDone = false;
 };
@@ -54,7 +54,7 @@ void plUsdBackgroundBaker::Clear()
   if (m_pJob != nullptr)
   {
     m_pJob->m_Cancelled = true;
-    plTaskSystem::WaitForGroup(m_pJob->m_Task);
+    m_pJob->m_Task.Wait();
     m_pJob.Clear();
   }
 
@@ -202,12 +202,12 @@ void plUsdBackgroundBaker::StartJob(const Link& link)
   m_sStatus = plStringBuilder("Baking '", link.m_sDocument.GetFileNameAndExtension(), "' in the background");
   plLog::Info("USD Live: {} ('{}' is closed and its stage changed)", m_sStatus, link.m_sStageFile);
 
-  // Baking builds meshlet LODs, which run ParallelFor and wait for it, so the task is allowed to wait.
+  // Baking builds meshlet LODs, which run ParallelFor and wait for it, so the job is allowed to wait.
   Job* pJob = m_pJob.Borrow();
-  plSharedPtr<plDelegateTask<void>> pTask = PL_DEFAULT_NEW(plDelegateTask<void>, "USD background bake", plTaskNesting::Maybe, [pJob]()
-    { RunWorker(*pJob); });
-
-  m_pJob->m_Task = plTaskSystem::StartSingleTask(pTask, plTaskPriority::LongRunning);
+  m_pJob->m_Task = Plasma::JobSystem::DispatchTracked(
+    [pJob]()
+    { RunWorker(*pJob); },
+    Plasma::JobLane::Background, Plasma::JobFlags::None, "USD background bake");
 }
 
 void plUsdBackgroundBaker::UpdateJob()
@@ -222,7 +222,7 @@ void plUsdBackgroundBaker::UpdateJob()
 
   if (!job.m_bWorkerDone)
   {
-    if (!plTaskSystem::IsTaskGroupFinished(job.m_Task))
+    if (!job.m_Task.IsFinished())
       return;
 
     job.m_bWorkerDone = true;

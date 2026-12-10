@@ -69,6 +69,8 @@ public static class PlasmaPackageSdk
     public static void ConfigureSdkConsumer(ModuleRules rules, BuildContext context)
     {
         rules.PublicIncludePaths.Add(Path.Combine(Root, "Code", "Engine"));
+        rules.PublicIncludePaths.Add(Path.Combine(Root, "Data", "Base"));
+        rules.PublicIncludePaths.Add(Path.Combine(Root, "Code", "ThirdParty", "PlasmaUI", "Code", "Core"));
         rules.PublicIncludePaths.Add(Path.Combine(Root, "Code", "EnginePlugins"));
         rules.PublicIncludePaths.Add(Path.Combine(Root, "Code", "EditorPlugins"));
         rules.PublicIncludePaths.Add(Path.Combine(Root, "Code", "ThirdParty"));
@@ -129,6 +131,7 @@ public static class PlasmaPackageSdk
     {
         AddImportLibrary(rules, context, "plToolsFoundation");
         AddImportLibrary(rules, context, "plGuiFoundation");
+        AddImportLibrary(rules, context, "plUiCore");
         AddImportLibrary(rules, context, "EditorFramework");
         AddImportLibrary(rules, context, "EditorEngineProcessFramework");
 
