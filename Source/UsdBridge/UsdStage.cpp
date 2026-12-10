@@ -1716,7 +1716,7 @@ namespace
 
     struct CornerKeyHash
     {
-      static plUInt32 Hash(const CornerKey& key) { return plHashingUtils::xxHash32(&key, sizeof(CornerKey)); }
+      static plUInt32 Hash(const CornerKey& key) { return plHashingUtils::FastHash32(&key, sizeof(CornerKey)); }
       static bool Equal(const CornerKey& a, const CornerKey& b) { return a == b; }
     };
 

@@ -203,7 +203,7 @@ void plUsdLiveManager::UpdatePresence()
     sSessionRoot.AppendPath("session.usda");
 
     plStringBuilder sFile = sFolder;
-    sFile.AppendFormat("/{}-{}-{}.json", settings.m_sParticipant, pid, plHashingUtils::xxHash32String(sSessionRoot));
+    sFile.AppendFormat("/{}-{}-{}.json", settings.m_sParticipant, pid, plHashingUtils::StableHash32String(sSessionRoot));
 
     if (written.Contains(sFile))
       continue;

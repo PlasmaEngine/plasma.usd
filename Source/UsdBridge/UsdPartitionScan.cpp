@@ -1376,7 +1376,7 @@ plStatus plUsdPartitionScan::SplitByCell(const plGeometry& geometry, plArrayPtr<
 
   struct VertexKeyHash
   {
-    static plUInt32 Hash(const VertexKey& key) { return plHashingUtils::xxHash32(&key, sizeof(VertexKey)); }
+    static plUInt32 Hash(const VertexKey& key) { return plHashingUtils::FastHash32(&key, sizeof(VertexKey)); }
     static bool Equal(const VertexKey& a, const VertexKey& b) { return plMemoryUtils::IsEqual(&a, &b); }
   };
 

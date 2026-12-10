@@ -115,7 +115,7 @@ namespace
 
   struct CellKeyHash
   {
-    static plUInt32 Hash(const CellKey& key) { return plHashingUtils::xxHash32(&key, sizeof(CellKey)); }
+    static plUInt32 Hash(const CellKey& key) { return plHashingUtils::FastHash32(&key, sizeof(CellKey)); }
     static bool Equal(const CellKey& a, const CellKey& b) { return a == b; }
   };
 

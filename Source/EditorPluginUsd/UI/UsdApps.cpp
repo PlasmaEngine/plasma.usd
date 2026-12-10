@@ -197,7 +197,7 @@ namespace
       if (!sLine.StartsWith(sName))
         continue;
 
-      sLine.Shrink(plStringUtils::GetCharacterCount(sName.GetStartPointer(), sName.GetEndPointer()), 0);
+      sLine.Shrink(plUnicodeUtils::CountUtf8Characters(sName.GetStartPointer(), sName.GetEndPointer()), 0);
       sLine.Trim(" \t", nullptr);
       if (!sLine.StartsWith("="))
         continue;
@@ -382,7 +382,7 @@ namespace
     if (!sName.StartsWith_NoCase(szPrefix))
       return {};
 
-    sName.Shrink(plStringUtils::GetCharacterCount(szPrefix), 0);
+    sName.Shrink(plUnicodeUtils::CountUtf8Characters(szPrefix), 0);
     sName.Trim();
     return sName;
   }

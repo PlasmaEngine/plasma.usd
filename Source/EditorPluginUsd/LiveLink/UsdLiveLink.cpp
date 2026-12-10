@@ -175,7 +175,7 @@ plString plUsdLiveLink::MakeLinkId(const plUuid& rootObject, plStringView sStage
   plStringBuilder sGuid, sKey, sId;
   plConversionUtils::ToString(rootObject, sGuid);
   sKey.SetFormat("{}|{}", sGuid, sStageFile);
-  sId.SetFormat("{}", plArgU(plHashingUtils::xxHash32String(sKey), 8, true, 16));
+  sId.SetFormat("{}", plArgU(plHashingUtils::StableHash32String(sKey), 8, true, 16));
   return sId;
 }
 

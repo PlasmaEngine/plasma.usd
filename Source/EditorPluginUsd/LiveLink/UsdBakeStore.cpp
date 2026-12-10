@@ -20,7 +20,7 @@ namespace
       sName = "root";
 
     plStringBuilder s;
-    s.SetFormat("{}-{}{}", sName, plArgU(plHashingUtils::xxHash32String(sPath), 8, true, 16), sSuffix);
+    s.SetFormat("{}-{}{}", sName, plArgU(plHashingUtils::StableHash32String(sPath), 8, true, 16), sSuffix);
     return s;
   }
 } // namespace

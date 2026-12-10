@@ -909,7 +909,7 @@ plString plUsdPartitionImportData::GetMaterialResource(plStringView sImportId, p
 
   plStringBuilder s;
   s.SetFormat(":project/AssetCache/Generated/UsdImport/{}/Materials/{}-{}.plBinMaterial", sImportId, MakeFileName(sMaterialPath.GetFileName()),
-    plArgU(plHashingUtils::xxHash32String(sMaterialPath), 8, true, 16));
+    plArgU(plHashingUtils::StableHash32String(sMaterialPath), 8, true, 16));
   return s;
 }
 
