@@ -630,8 +630,7 @@ void plUsdPrimComponents::ReadUserComponents(const plDocumentObject* pObject, pl
     plUsdComponent& component = out_components.ExpandAndGetRef();
     component.m_sType = pType->GetTypeName();
 
-    plHybridArray<const plAbstractProperty*, 32> properties;
-    pType->GetAllProperties(properties);
+    const auto properties = pType->GetAllProperties();
 
     for (const plAbstractProperty* pProperty : properties)
     {
@@ -688,8 +687,7 @@ void plUsdPrimComponents::ApplyUserComponents(plDocumentObjectManager* pManager,
     plDocumentObject* pComponent = pManager->GetObject(pExisting->GetGuid());
     const plUsdComponent* pPrevious = FindComponent(previous, component.m_sType);
 
-    plHybridArray<const plAbstractProperty*, 32> properties;
-    pType->GetAllProperties(properties);
+    const auto properties = pType->GetAllProperties();
 
     for (const plAbstractProperty* pProperty : properties)
     {
