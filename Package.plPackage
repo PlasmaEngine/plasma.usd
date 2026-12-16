@@ -16,9 +16,9 @@ PackageInfo
 	string %Homepage{"https://plasmagameengine.com"}
 
 	// ---- compatibility --------------------------------------------------------
-	string %MinEngineVersion{"0.13.0"}
-	string %MaxEngineVersion{"0.13.0"}
-	string %AbiTag{"win64-msvc19-0.13.0-abi7-dev"}
+	string %MinEngineVersion{"0.14.0"}
+	string %MaxEngineVersion{"0.14.0"}
+	string %AbiTag{"win64-msvc19-0.14.0-abi20-dev"}
 
 	// ---- presentation ---------------------------------------------------------
 	string %DisplayName{"USD Live Link"}
