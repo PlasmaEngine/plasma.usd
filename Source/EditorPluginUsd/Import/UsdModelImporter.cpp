@@ -495,10 +495,35 @@ plResult plUsdModelImporter::DoImport()
 
   plDynamicArray<plUInt32> selectedPrims;
 
+  // A split kit group keeps its own pivot, even when it contains only one mesh.
+  // Recompose below the selected root rather than inverting its world scale.
+  plStringView groupPath;
+  if (m_Options.m_MeshExactIncludeNames.GetCount() == 1 && m_Options.m_MeshExactIncludeNames[0].StartsWith("@group:/"))
+  {
+    groupPath = m_Options.m_MeshExactIncludeNames[0];
+    groupPath.Shrink(7, 0);
+  }
+  plDynamicArray<bool> inGroup;
+  if (!groupPath.IsEmpty())
+    inGroup.SetCount(prims.GetCount(), false);
+
   for (plUInt32 i = 0; i < prims.GetCount(); ++i)
   {
     const plUsdPrim& prim = prims[i];
     PrimState& state = states[i];
+    if (!groupPath.IsEmpty())
+    {
+      if (prim.m_sPath == groupPath)
+      {
+        inGroup[i] = true;
+        state.m_GlobalTransform = rootTransform;
+      }
+      else if (prim.m_iParent >= 0 && inGroup[prim.m_iParent])
+      {
+        inGroup[i] = true;
+        state.m_GlobalTransform = states[prim.m_iParent].m_GlobalTransform * prim.m_LocalTransform;
+      }
+    }
 
     // An instancer is picked by its own path or name, and its instances go or stay together. Include tags that name a
     // material also keep the instances' faces of that material; see the geometry below.
@@ -507,7 +532,7 @@ plResult plUsdModelImporter::DoImport()
       if (!m_Options.m_MeshExactIncludeNames.IsEmpty())
       {
         for (const plString& sName : m_Options.m_MeshExactIncludeNames)
-          state.m_bInstancesIncluded |= prim.m_sPath == sName || prim.m_sName == sName;
+          state.m_bInstancesIncluded |= !groupPath.IsEmpty() ? inGroup[i] : (prim.m_sPath == sName || prim.m_sName == sName);
       }
       else if (bHasIncludeTags)
       {
@@ -541,7 +566,7 @@ plResult plUsdModelImporter::DoImport()
       bool bIncluded = false;
       for (const plString& sName : m_Options.m_MeshExactIncludeNames)
       {
-        if (prim.m_sPath == sName || prim.m_sName == sName)
+        if (!groupPath.IsEmpty() ? inGroup[i] : (prim.m_sPath == sName || prim.m_sName == sName))
         {
           bIncluded = true;
           break;
@@ -596,7 +621,7 @@ plResult plUsdModelImporter::DoImport()
 
   // A single prim picked by name keeps its own frame; its placement comes from the node hierarchy. Skinned geometry is
   // where its skeleton binds it instead.
-  const bool bPrimFrame = !bSkinned && !m_Options.m_MeshExactIncludeNames.IsEmpty() && selectedPrims.GetCount() == 1;
+  const bool bPrimFrame = !bSkinned && groupPath.IsEmpty() && !m_Options.m_MeshExactIncludeNames.IsEmpty() && selectedPrims.GetCount() == 1;
   const plMat4 mScale = plMat4::MakeScaling(plVec3(fScale));
 
   // Without an exact selection every geometry prim is built, so nodes report the bounds of filtered-out helper
