@@ -8,7 +8,7 @@ PackageInfo
 {
 	// ---- identity -------------------------------------------------------------
 	string %Id{"plasma.usd"}
-	string %Version{"0.5.3"}
+	string %Version{"0.5.4"}
 	string %Publisher{"PlasmaTechnology"}
 	// OpenUSD and oneTBB are Apache-2.0 and come as DLLs, so their licences and notice are staged
 	// next to them in Bin/.
@@ -16,9 +16,9 @@ PackageInfo
 	string %Homepage{"https://plasmagameengine.com"}
 
 	// ---- compatibility --------------------------------------------------------
-	string %MinEngineVersion{"0.14.1"}
-	string %MaxEngineVersion{"0.14.1"}
-	string %AbiTag{"win64-msvc19-0.14.1-abi21-dev"}
+	string %MinEngineVersion{"0.14.5"}
+	string %MaxEngineVersion{"0.14.5"}
+	string %AbiTag{"win64-msvc19-0.14.5-abi22-dev"}
 
 	// ---- presentation ---------------------------------------------------------
 	string %DisplayName{"USD Live Link"}
